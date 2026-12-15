@@ -93,13 +93,21 @@ def get_flops_pytorch(model, input_res,
     return int(flops_count), params_count
 
 
-def accumulate_flops(self):
+def accumulate_flops(self, seen_modules=None):
+    # Hooks already accumulate every forward call to a module. Include that
+    # counter only once even when the module has multiple registration paths.
+    if seen_modules is None:
+        seen_modules = set()
+    if id(self) in seen_modules:
+        return 0
+    seen_modules.add(id(self))
+
     if is_supported_instance(self):
         return self.__flops__
     else:
         sum = 0
         for m in self.children():
-            sum += m.accumulate_flops()
+            sum += m.accumulate_flops(seen_modules)
         return sum
 
 
